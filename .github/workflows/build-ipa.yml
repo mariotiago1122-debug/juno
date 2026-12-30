@@ -1,4 +1,4 @@
-name: Build JunoGPS IPA
+name: Build JunoGPS ipa
 
 on:
   workflow_dispatch:
