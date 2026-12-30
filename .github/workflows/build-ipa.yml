@@ -1,0 +1,45 @@
+name: Build JunoGPS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Unpack project
+        run: unzip -q JunoGPS-Fixed.zip
+
+      - name: Insert Discord Application ID
+        env:
+          DISCORD_CLIENT_ID: ${{ vars.DISCORD_CLIENT_ID }}
+        run: |
+          if [[ -z "$DISCORD_CLIENT_ID" ]]; then
+            echo "::warning::DISCORD_CLIENT_ID is not set. The app will build but cannot get past the login screen."
+          elif [[ "$DISCORD_CLIENT_ID" =~ ^[0-9]+$ ]]; then
+            sed -i '' "s/private let clientID = \"YOUR_DISCORD_APPLICATION_CLIENT_ID\"/private let clientID = \"$DISCORD_CLIENT_ID\"/" \
+              JunoGPS/JunoGPS/Services/DiscordAuthService.swift
+          else
+            echo "::error::DISCORD_CLIENT_ID must contain digits only." && exit 1
+          fi
+
+      - name: Build and verify
+        run: bash JunoGPS/build-unsigned-ipa.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: JunoGPS-ipa
+          path: JunoGPS/build-output/JunoGPS.ipa
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: build-log
+          path: JunoGPS/build-output/JunoGPS-build.log
